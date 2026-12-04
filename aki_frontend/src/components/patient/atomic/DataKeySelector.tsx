@@ -7,6 +7,11 @@ const Label = styled.label`
   text-wrap: nowrap;
 `;
 
+// Same width for every chart's selector, so the charts beside them share one x-axis position.
+export const DataKeySelectorColumn = styled.div`
+  flex: 0 0 110px;
+`;
+
 export const DataKeySelector: React.FC<{
   pool: Array<string>;
   selected: Array<string>;

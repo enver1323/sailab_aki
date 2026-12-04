@@ -67,7 +67,7 @@ const PatientInfo = () => {
             )}
             {data?.vital_data && (
               <>
-                <SectionTitle>검사 결과</SectionTitle>
+                <SectionTitle>활력징후 (Vital signs)</SectionTitle>
                 <PatientVitalData data={data.vital_data} modelWindow={data.model_window} />
                 <Spacer height={30} />
               </>

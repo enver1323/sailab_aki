@@ -10,7 +10,6 @@ import {
   Scatter,
   Rectangle,
   TooltipProps,
-  DefaultTooltipContent,
 } from "recharts";
 import {
   COLORS,
@@ -24,12 +23,27 @@ import React from "react";
 import { getGraphEvaluator } from "@/utils/evaluation";
 import { GraphClickSyntheticEvent } from "@/types/evaluation";
 
+// Short names shown in the tooltip of a bar.
+const ITEM_NAMES: Record<string, string> = {
+  rbc: "RBC transfusion",
+  contrast: "Contrast media",
+  dialysis: "Dialysis",
+  antibiotic_j01a: "Tetracyclines (J01A)",
+  antibiotic_j01c: "Penicillins (J01C)",
+  antibiotic_j01d: "Other beta-lactams (J01D)",
+  antibiotic_j01e: "Sulfonamides and trimethoprim (J01E)",
+  antibiotic_j01f: "Macrolides, lincosamides and streptogramins (J01F)",
+  antibiotic_j01m: "Quinolones (J01M)",
+  antibiotic_j01x: "Other antibacterials (J01X)",
+};
+
+// Descriptions shown when hovering an item's name on the y-axis.
 const ITEM_CODE_DESCRIPTIONS: Record<string, string> = {
-  dialysis: "Dialysis is a treatment that filters blood to remove wastes, extra salt, and water when the kidneys cannot do this adequately.",
+  rbc: "rbc: Red blood cell (RBC) transfusion.",
 
-  contrast: "Contrast material is used in imaging (such as CT, MRI, and X-ray) to make organs, vessels, or tissues more visible for diagnosis.",
+  contrast: "contrast: Contrast media given (e.g. for CT or angiography).",
 
-  rbc: "RBC indicates red blood cells (typically red blood cell transfusion in treatment context), used to replace blood loss and support oxygen delivery.",
+  dialysis: "dialysis: Dialysis (renal replacement therapy).",
 
   antibiotic_j01a: 'j01a: Tetracyclines. \
 This group comprises tetracycline antibacterials inhibiting the bacterial protein synthesis \
@@ -57,18 +71,27 @@ This group comprises antibacterials with various modes of action not classified 
 preceding groups.',
 };
 
-const DateTooltip: React.FC<TooltipProps<any, any>> = (props) => {
-  const { payload } = props;
+// Tooltip for a bar: which item it is and which 8-hour slot it covers.
+const ItemSlotTooltip: React.FC<TooltipProps<any, any>> = ({ active, payload }) => {
+  if (!active || !payload || payload.length === 0) return null;
 
-  const updatedPayload =
-    !!payload && payload.length > 0 ? [{ name: "Date", value: payload[0].payload.date }] : payload;
+  const { date, item } = payload[0].payload;
 
-  const updatedProps = {
-    ...props,
-    payload: updatedPayload,
-  };
-
-  return <DefaultTooltipContent {...updatedProps} />;
+  return (
+    <div
+      style={{
+        background: "#fff",
+        border: "1px solid #ccc",
+        padding: "8px 10px",
+        fontSize: 14,
+        lineHeight: 1.5,
+        whiteSpace: "nowrap",
+      }}
+    >
+      <div style={{ fontWeight: 600 }}>{ITEM_NAMES[item] ?? item}</div>
+      <div style={{ color: "#555" }}>{date}</div>
+    </div>
+  );
 };
 
 const formatScatterData = (columns: Array<string>, data: ITimeSeriesData["prescription_data"]) =>
@@ -147,7 +170,9 @@ const PrescriptionGraph: React.FC<PrescriptionGraphProps> = ({ data, modelWindow
     setAntibioticTooltip({ text, x, y });
   };
 
-  const YAxisTick = ({ x = 0, y = 0, payload }: any) => {
+  // A render function, not a component: a component defined here would be a new type on every
+  // render, so showing the tooltip would remount the label and its mouseleave would never fire.
+  const renderYAxisTick = ({ x = 0, y = 0, payload }: any) => {
     const index = Number(payload?.value);
     const label = Number.isFinite(index) ? dataColumns[index] : "";
     const tooltipText = ITEM_CODE_DESCRIPTIONS[label];
@@ -209,7 +234,11 @@ const PrescriptionGraph: React.FC<PrescriptionGraphProps> = ({ data, modelWindow
   }
 
   return (
-    <div ref={wrapperRef} style={{ width: "100%", height: rowAwareHeight, position: "relative" }}>
+    <div
+      ref={wrapperRef}
+      style={{ width: "100%", height: rowAwareHeight, position: "relative" }}
+      onMouseLeave={() => setAntibioticTooltip(null)}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart onClick={clickHandler} margin={CHART_MARGIN}>
           <CartesianGrid />
@@ -221,7 +250,7 @@ const PrescriptionGraph: React.FC<PrescriptionGraphProps> = ({ data, modelWindow
             domain={[-0.5, Math.max(0, dataColumns.length - 0.5)]}
             allowDataOverflow
             ticks={yTicks}
-            tick={<YAxisTick />}
+            tick={renderYAxisTick}
             width={125}
           />
           <XAxis
@@ -235,7 +264,9 @@ const PrescriptionGraph: React.FC<PrescriptionGraphProps> = ({ data, modelWindow
             height={X_AXIS_HEIGHT_PX}
             tickFormatter={(val) => {
               const index = Number(val);
-              return Number.isFinite(index) ? (xTicks[index] ?? "") : "";
+              return Number.isFinite(index) && index < xTicks.length
+                ? `Day ${Math.floor(index / 3) + 1}`
+                : "";
             }}
           />
           {windowBands.map(({ key, x1, x2, fill, label }) => (
@@ -256,6 +287,7 @@ const PrescriptionGraph: React.FC<PrescriptionGraphProps> = ({ data, modelWindow
               <Scatter
                 name={col}
                 data={scatterData[col].map(({ x, y }) => ({
+                  item: col,
                   date: x,
                   x: xTicksMapper[x],
                   y: dataColumnsMapper[y],
@@ -269,7 +301,7 @@ const PrescriptionGraph: React.FC<PrescriptionGraphProps> = ({ data, modelWindow
                 }
               />
             ))}
-          <Tooltip contentStyle={{ fontSize: 14 }} content={<DateTooltip />} />
+          <Tooltip content={<ItemSlotTooltip />} />
         </ScatterChart>
       </ResponsiveContainer>
       {antibioticTooltip ? (

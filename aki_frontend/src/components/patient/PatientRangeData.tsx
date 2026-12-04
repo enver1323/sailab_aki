@@ -5,7 +5,7 @@ import { ITimeSeriesData, ModelWindow } from "@/types/patientDetails";
 import { SectionSubTitle } from "@/routes/predictions/atomic/Titles";
 import RangeGraph from "@/components/graphs/RangeGraph";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { DataKeySelector } from "@/components/patient/atomic/DataKeySelector";
+import { DataKeySelector, DataKeySelectorColumn } from "@/components/patient/atomic/DataKeySelector";
 
 const GridItemWrapper = styled.div`
   font-weight: ${(props) => props.theme.font.weight.normal};
@@ -41,6 +41,7 @@ export const PatientRangeData: React.FC<PatientRangeDataProps> = ({ data, modelW
   const filteredData = data.map((datum) => ({
     day: datum.day,
     slot: datum.slot,
+    date: datum.date,
     ...Object.fromEntries(dataKeys.map((dataKey: string) => [dataKey, datum[dataKey]])),
   }));
 
@@ -52,14 +53,14 @@ export const PatientRangeData: React.FC<PatientRangeDataProps> = ({ data, modelW
     <GridItem>
       <SectionSubTitle>범위</SectionSubTitle>
       <GraphRow>
-        <div>
+        <DataKeySelectorColumn>
           <DataKeySelector
             pool={filteredDataKeys}
             selected={dataKeys}
             setSelected={setDataKeys}
             collections={COLLECTIONS}
           />
-        </div>
+        </DataKeySelectorColumn>
         <RangeGraph data={filteredData} modelWindow={modelWindow} />
       </GraphRow>
     </GridItem>

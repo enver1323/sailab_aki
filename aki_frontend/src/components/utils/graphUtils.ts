@@ -138,19 +138,28 @@ export const COLORS = [
   '#9ACD32'
 ];
 
-const SLOT_MAP = {
-  1: "0~8",
-  2: "8~16",
-  3: "16~24",
+export type DaySlot = { day: number; slot: number };
+
+// Each day is split into three 8-hour slots.
+export const SLOT_TIME_RANGES: Record<number, { start: string; end: string }> = {
+  1: { start: "00:00", end: "08:00" },
+  2: { start: "08:00", end: "16:00" },
+  3: { start: "16:00", end: "24:00" },
 };
 
-export const getDayKey = ({ day, slot }: { day: number; slot: number }) =>
-  `Day: ${day}, Slot: ${slot}`;
+export const getSlotTimeRange = (slot: number) => {
+  const range = SLOT_TIME_RANGES[slot];
+  return range ? `${range.start}–${range.end}` : `Slot ${slot}`;
+};
 
 const dayTemplate = (day: number) => `Day ${day}`;
 
-export const getDayAxisKey = ({ day, slot }: { day: number; slot: number }) =>
-  dayTemplate(day) + (slot === 1 ? "" : `: ${SLOT_MAP[slot as keyof typeof SLOT_MAP] ?? slot}`);
+// e.g. "Day 1: 00:00–08:00". Used as the x-axis category and as the tooltip header.
+export const getDayAxisKey = ({ day, slot }: DaySlot) =>
+  `${dayTemplate(day)}: ${getSlotTimeRange(slot)}`;
+
+export const getDayKey = getDayAxisKey;
+
 export const getDayTicks = (data: { day: number }[]) => data.map(({ day }) => dayTemplate(day));
 
 export const getTicksDomain = (

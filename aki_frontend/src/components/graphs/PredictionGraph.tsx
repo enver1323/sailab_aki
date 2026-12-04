@@ -1,4 +1,4 @@
-import { Dispatch, ReactElement, SVGProps, SetStateAction } from "react";
+import { Dispatch, SetStateAction } from "react";
 import {
   Legend,
   Line,
@@ -16,26 +16,7 @@ import { getDayKey, getWindowBands, WINDOW_COLORS } from "@/components/utils/gra
 import { DateTooltip } from "@/components//utils/GraphTooltip";
 import { getGraphEvaluator } from "@/utils/evaluation";
 import { GraphClickSyntheticEvent, CREATININE_OPITON_KEYS } from "@/types/evaluation";
-
-type TickType =
-  | SVGProps<SVGTextElement>
-  | ReactElement<SVGElement>
-  | ((props: any) => ReactElement<SVGElement>)
-  | boolean;
-
-const XAxisTick: TickType = ({ x, y, stroke, payload }: any) => (
-  <g transform={`translate(${x},${y})`}>
-    <text
-      x={0}
-      y={0}
-      dy={0}
-      textAnchor="middle"
-      fill="#666"
-      transform="rotate(-35)"
-      fontSize="0.4em"
-    >{payload.value}</text>
-  </g>
-);
+import { makeDaySlotLookup, makeSlotAxisTick, SLOT_AXIS_HEIGHT, SLOT_CHART_MARGIN } from "@/components/graphs/atomic/SlotAxisTick";
 
 const getReferenceRegions = (data: ITimeSeriesData["prob_data"], condition: ((datum: TimeSeriesEntry) => boolean)) => {
   const regions: Array<Array<string>> = [];
@@ -111,6 +92,7 @@ const PredictionGraph: React.FC<PredictionGraphProps> = ({ data, selectedDay, se
 
   const predictionSteps = getPredictionSteps(data);
   const todaySegment = getTodaySegment(data)
+  const slotAxisTick = makeSlotAxisTick(makeDaySlotLookup(data, getDayKey))
 
   // const onChartClick = ({ activePayload }: any) => {
   //   if (!activePayload || activePayload.length === 0) return
@@ -144,6 +126,7 @@ const PredictionGraph: React.FC<PredictionGraphProps> = ({ data, selectedDay, se
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart
+        margin={SLOT_CHART_MARGIN}
         data={data.map((item) => ({
           ...item,
           x: getDayKey(item),
@@ -152,7 +135,7 @@ const PredictionGraph: React.FC<PredictionGraphProps> = ({ data, selectedDay, se
       // onClick={onChartClick}
       // onDoubleClick={onChartDoubleClick}
       >
-        <XAxis dataKey="x" angle={-45} tick={XAxisTick} />
+        <XAxis dataKey="x" interval={0} tick={slotAxisTick} height={SLOT_AXIS_HEIGHT} />
         {/* <YAxis yAxisId="probability" domain={[0, 1]} style={{ fontSize: 15 }} tickCount={6}> */}
         {/* <Label
             angle={-90}

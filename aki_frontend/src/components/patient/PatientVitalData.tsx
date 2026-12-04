@@ -2,10 +2,11 @@ import { ITimeSeriesData, ModelWindow } from "@/types/patientDetails";
 import React, { useEffect } from "react";
 import { getVitalGraph } from "@/components/graphs/VitalGraph";
 import { ComposedChart, Label, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { getDayAxisKey, getDayKey, getWindowBands, WINDOW_COLORS } from "@/components/utils/graphUtils";
+import { getDayAxisKey, getWindowBands, WINDOW_COLORS } from "@/components/utils/graphUtils";
+import { makeDaySlotLookup, makeSlotAxisTick, SLOT_AXIS_HEIGHT, SLOT_CHART_MARGIN } from "@/components/graphs/atomic/SlotAxisTick";
 import { DateTooltip } from "@/components/utils/GraphTooltip";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { DataKeySelector } from "@/components/patient/atomic/DataKeySelector";
+import { DataKeySelector, DataKeySelectorColumn } from "@/components/patient/atomic/DataKeySelector";
 import styled from "styled-components";
 import { getGraphEvaluator } from "@/utils/evaluation";
 
@@ -52,25 +53,30 @@ export const PatientVitalData: React.FC<PatientVitalDataProps> = ({ data, modelW
     });
   });
 
+  const slotAxisTick = makeSlotAxisTick(
+    makeDaySlotLookup(Object.values(data).flat(), getDayAxisKey)
+  );
+
   const clickHandler = getGraphEvaluator()
 
   return (
     <GraphRow>
-      <div>
+      <DataKeySelectorColumn>
         <DataKeySelector
           pool={allDataKeys}
           selected={dataKeys}
           setSelected={setDataKeys}
           collections={{}}
         />
-      </div>
+      </DataKeySelectorColumn>
       <ResponsiveContainer width="100%" height={height}>
         <ComposedChart
           data={Object.values(flatData)}
+          margin={SLOT_CHART_MARGIN}
           onClick={clickHandler}
         >
           <YAxis yAxisId="value" tickCount={5} />
-          <XAxis dataKey="tick" tickCount={7}>
+          <XAxis dataKey="tick" interval={0} tick={slotAxisTick} height={SLOT_AXIS_HEIGHT}>
             <Label value="입원 후 일수" position="top" style={{ textAnchor: "middle" }} />
           </XAxis>
           {windowBands.map(({ key, x1, x2, fill, label }) => (

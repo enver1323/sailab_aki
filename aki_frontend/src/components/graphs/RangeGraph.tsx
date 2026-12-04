@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { COLORS, getDayAxisKey, getWindowBands, WINDOW_COLORS } from "@/components/utils/graphUtils";
 import { StarDot } from "@/components/graphs/atomic/LRPStarDot";
+import { makeDaySlotLookup, makeSlotAxisTick, SLOT_AXIS_HEIGHT, SLOT_CHART_MARGIN } from "@/components/graphs/atomic/SlotAxisTick";
 import { ModelWindow, RangeEntry } from "@/types/patientDetails";
 import { DateTooltip } from "@/components/utils/GraphTooltip";
 import { getGraphEvaluator } from "@/utils/evaluation"
@@ -27,6 +28,7 @@ const RangeGraph: React.FC<PredictionGraphProps> = ({ data, modelWindow }) => {
   const height = 400;
 
   const windowBands = getWindowBands(modelWindow, getDayAxisKey);
+  const slotAxisTick = makeSlotAxisTick(makeDaySlotLookup(data, getDayAxisKey));
 
   const allDataKeys = data.length > 0 ? Object.keys(data[0]) : [];
   const dataColumns = [];
@@ -48,6 +50,7 @@ const RangeGraph: React.FC<PredictionGraphProps> = ({ data, modelWindow }) => {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart
+        margin={SLOT_CHART_MARGIN}
         data={data.map((item) => ({
           ...item,
           tick: getDayAxisKey(item),
@@ -55,7 +58,7 @@ const RangeGraph: React.FC<PredictionGraphProps> = ({ data, modelWindow }) => {
         onClick={clickHandler}
       >
         <YAxis yAxisId="value" tickCount={5} />
-        <XAxis dataKey="tick" tickCount={7}>
+        <XAxis dataKey="tick" interval={0} tick={slotAxisTick} height={SLOT_AXIS_HEIGHT}>
           <Label value="입원 후 일수" position="top" style={{ textAnchor: "middle" }} />
         </XAxis>
         {windowBands.map(({ key, x1, x2, fill, label }) => (
